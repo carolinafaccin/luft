@@ -1,0 +1,14 @@
+{
+  "name": "luft",
+  "version": "1.0.0",
+  "description": "A chessboard for two players sharing a tablet, that works offline",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "wrangler dev --port 8791",
+    "test": "node --test",
+    "deploy": "wrangler deploy"
+  }
+}

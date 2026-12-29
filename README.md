@@ -1,0 +1,58 @@
+# Luft
+
+A chessboard for two players sharing a tablet. It runs in the browser, installs on the home screen and works offline. *Luft* is the chess word, borrowed from German for *air*, for a square left free so that the king can breathe.
+
+![A game in progress: the board on the left, the two players and the list of moves on the right](docs/img/board.png)
+
+## How to use it
+
+Lay the tablet between the two players, White at the bottom. Tap a piece and then a square, or drag it there. The panel of the player to move lights up, and the top player's pieces and panel are turned around to face them.
+
+- Only legal moves are accepted, including castling, en passant and the choice of piece when a pawn is promoted.
+- Checkmate, stalemate, positions that nobody can win, the fifth repetition and the 75-move rule end the game. After a third repetition or 50 moves without progress, the players may take the draw.
+- *Undo* takes back moves one by one. *End game* is for resigning or agreeing a draw.
+- *Options* turns all the pieces the same way, for players sitting side by side, puts Black at the bottom, and hides the possible moves. It also copies the game as PGN, to open in a chess site or program.
+- The game is still there after closing the app.
+
+There is no clock on the board. [Zeitnot](https://github.com/carolinafaccin/zeitnot), a chess clock for the phone, goes beside it.
+
+## Install on a tablet
+
+Open the published address, then choose *Install app* or *Add to Home screen* in the browser menu (Android, Chrome), or *Add to Home Screen* in the Share menu (iPad, Safari).
+
+## Privacy
+
+Everything stays on the device. There are no accounts, cookies, analytics or requests to other services.
+
+## Run
+
+It needs Node 22 or later to run the tests and [Wrangler](https://developers.cloudflare.com/workers/wrangler/) to serve the site. There are no dependencies and no build step.
+
+```
+npm test         # rules of chess, the game and file checks
+npm run dev      # http://localhost:8791
+npm run deploy   # publishes public/ to Cloudflare Workers
+```
+
+The move generator is checked with *perft*: it counts every line of play to a given depth from five positions, and the totals must match the [published reference values](https://www.chessprogramming.org/Perft_Results).
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `public/js/rules.js` | The rules of chess: legal moves, check, notation |
+| `public/js/game.js` | One game: how it ends, undo, storing and PGN |
+| `public/js/pieces.js` | The drawings of the pieces |
+| `public/js/feedback.js` | Sound and keeping the screen on |
+| `public/js/main.js` | The screen |
+| `public/sw.js` | Offline support; a test checks that it lists every file |
+| `scripts/icons.mjs` | Draws the icons |
+
+## Limits
+
+- Both players use the same device: there is no online play and no computer opponent.
+- One game is kept at a time.
+
+## License
+
+GPL-3.0. See `LICENSE`, and `ACKNOWLEDGMENTS.md` for authorship and tools.
