@@ -53,7 +53,8 @@ function attacked(board, target, by) {
   return false;
 }
 export const kingSquare = (pos, color) => pos.board.indexOf(paint('k', color));
-export const inCheck = (pos, color = pos.turn) => attacked(pos.board, kingSquare(pos, color), other(color));
+// A side without a king, as in some lessons, is never in check
+export const inCheck = (pos, color = pos.turn) => kingSquare(pos, color) >= 0 && attacked(pos.board, kingSquare(pos, color), other(color));
 
 // Moves that follow how each piece moves, before asking whether the king is left in check
 function* candidates(pos, from) {
