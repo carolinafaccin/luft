@@ -17,9 +17,9 @@
 <script type="module" src="/js/main.js"></script>
 </head>
 <body>
-<main>
+<main id="game">
   <section class="player" id="player-top"><div class="face"><h2></h2><p class="state"></p><p class="taken"></p></div></section>
-  <div id="board-area"><div id="board" role="group" aria-label="Chessboard"></div></div>
+  <div class="board-area"><div class="board" id="board" role="group" aria-label="Chessboard"></div></div>
   <section class="player" id="player-bottom"><div class="face"><h2></h2><p class="state"></p><p class="taken"></p></div></section>
   <ol id="moves" aria-label="Moves"></ol>
   <nav aria-label="Game">
@@ -27,6 +27,23 @@
     <button id="end" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg>End game</button>
     <button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="new-text">New game</span></button>
     <button id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Settings</button>
+    <button id="learn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M12 7c-2-2-5-2.5-9-2.5V17c4 0 7 .5 9 3 2-2.5 5-3 9-3V4.5c-4 0-7 .5-9 2.5"/></svg>Learn</button>
+  </nav>
+</main>
+
+<main id="lesson" hidden>
+  <section id="page" aria-labelledby="lesson-title">
+    <div class="top"><h2 id="lesson-title"></h2><p id="step"></p></div>
+    <p id="say"></p>
+    <p id="reply" role="status"></p>
+  </section>
+  <div class="board-area"><div class="board" id="lesson-board" role="group" aria-label="Lesson board"></div></div>
+  <nav aria-label="Lesson">
+    <button id="again">Start again</button>
+    <button id="show">Show me</button>
+    <button id="next" hidden>Next</button>
+    <button id="all" aria-haspopup="dialog">All lessons</button>
+    <button id="leave">Back to the game</button>
   </nav>
 </main>
 <p id="live" role="status"></p>
@@ -43,6 +60,14 @@
   </div>
 </dialog>
 
+<dialog id="lessons-dialog" class="sheet" aria-labelledby="lessons-title">
+  <div class="head"><h2 id="lessons-title">Learn</h2><button class="close">Close</button></div>
+  <div class="body">
+    <p class="hint">Short lessons, done by moving the pieces. Start anywhere, stop whenever you like. A game in progress stays as it was.</p>
+    <div id="lessons-list"></div>
+  </div>
+</dialog>
+
 <dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
   <div class="head"><h2 id="settings-title">Settings</h2><button class="close">Close</button></div>
   <div class="body">
@@ -55,6 +80,7 @@
     <label class="line"><span>Coordinates<small>Letters and numbers on the edge of the board</small></span><input id="coordinates" type="checkbox"></label>
     <label class="line"><span>Taken pieces<small>Shows them beside each player, with who is ahead</small></span><input id="taken" type="checkbox"></label>
     <label class="line"><span>List of moves</span><input id="list" type="checkbox"></label>
+    <label class="line"><span>Lessons<small>Shows the Learn button</small></span><input id="lessons" type="checkbox"></label>
     <h3>Seats and sound</h3>
     <label class="line"><span>Face to face<small>Turns the top player's pieces around, for a tablet lying between you</small></span><input id="facing" type="checkbox"></label>
     <label class="line"><span>Black at the bottom</span><input id="flipped" type="checkbox"></label>

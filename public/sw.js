@@ -3,7 +3,8 @@
 const CACHE = 'luft-1';
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png',
-  '/js/main.js', '/js/rules.js', '/js/game.js', '/js/pieces.js', '/js/feedback.js',
+  '/js/main.js', '/js/rules.js', '/js/game.js', '/js/pieces.js', '/js/board.js', '/js/feedback.js',
+  '/js/learn.js', '/js/lesson.js', '/js/lessons.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

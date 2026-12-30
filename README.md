@@ -15,6 +15,14 @@ Lay the tablet between the two players, White at the bottom. Tap a piece and the
 - *Settings* also copies the game as PGN, to open in a chess site or program.
 - The screen stays on for as long as the app is open, and the game is still there after closing it.
 
+## Learn
+
+*Learn* has short lessons for someone who has never played: what each piece does, check and checkmate, castling and the other special moves, and first ideas for playing well. Each one is a few positions solved by moving the pieces. There is no score, no clock and nothing to keep up with. Start anywhere and stop at any point, and a game in progress stays as it was. *Settings* can hide the button.
+
+To send the lessons to someone, use the address with `#learn` at the end: <https://luft.faccincarolina.workers.dev/#learn>. It works on a phone too.
+
+## The clock
+
 There is no clock on the board. [Zeitnot](https://github.com/carolinafaccin/zeitnot), a chess clock for the phone, goes beside it.
 
 ## Install on a tablet
@@ -37,6 +45,8 @@ npm run deploy   # publishes public/ to Cloudflare Workers
 
 The move generator is checked with *perft*: it counts every line of play to a given depth from five positions, and the totals must match the [published reference values](https://www.chessprogramming.org/Perft_Results).
 
+The tests also play every step of the lessons through the same rules: the hints must lead to the end, a checkmate must be there in the number of moves given, and in lessons about winning pieces a small search must agree that the move asked for is the best one.
+
 ## Layout
 
 | Path | What it is |
@@ -45,7 +55,11 @@ The move generator is checked with *perft*: it counts every line of play to a gi
 | `public/js/game.js` | One game: how it ends, undo, storing and PGN |
 | `public/js/pieces.js` | The drawings of the pieces |
 | `public/js/feedback.js` | Sound and keeping the screen on |
-| `public/js/main.js` | The screen |
+| `public/js/board.js` | A board on the screen: drawing, taps and drags |
+| `public/js/main.js` | The screen of the game |
+| `public/js/lessons.js` | The lessons: positions, goals and texts |
+| `public/js/lesson.js` | Whether a move serves the goal of a lesson |
+| `public/js/learn.js` | The screen of the lessons |
 | `public/sw.js` | Offline support; a test checks that it lists every file |
 | `scripts/icons.mjs` | Draws the icons |
 
