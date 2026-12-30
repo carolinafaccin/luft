@@ -26,7 +26,7 @@
     <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
     <button id="end" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg>End game</button>
     <button id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="new-text">New game</span></button>
-    <button id="options" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Options</button>
+    <button id="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Settings</button>
   </nav>
 </main>
 <p id="live" role="status"></p>
@@ -39,17 +39,27 @@
     <button class="wide" id="draw">Agree a draw</button>
     <button class="wide" id="resign-w">White resigns</button>
     <button class="wide" id="resign-b">Black resigns</button>
-    <p class="hint">Ended it by mistake? Undo brings the game back.</p>
+    <p class="hint" id="undo-note">Ended it by mistake? Undo brings the game back.</p>
   </div>
 </dialog>
 
-<dialog id="options-dialog" class="sheet" aria-labelledby="options-title">
-  <div class="head"><h2 id="options-title">Options</h2><button class="close">Close</button></div>
+<dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title">
+  <div class="head"><h2 id="settings-title">Settings</h2><button class="close">Close</button></div>
   <div class="body">
+    <h3>Help during the game</h3>
+    <label class="line"><span>Hints<small>Shows where the piece you pick can go</small></span><input id="hints" type="checkbox"></label>
+    <label class="line"><span>Last move<small>Marks the squares of the move just played</small></span><input id="last" type="checkbox"></label>
+    <label class="line"><span>Check warning<small>Marks the king and says when it is in check</small></span><input id="check" type="checkbox"></label>
+    <label class="line"><span>Undo<small>Shows the button that takes moves back</small></span><input id="undoing" type="checkbox"></label>
+    <h3>On the screen</h3>
+    <label class="line"><span>Coordinates<small>Letters and numbers on the edge of the board</small></span><input id="coordinates" type="checkbox"></label>
+    <label class="line"><span>Taken pieces<small>Shows them beside each player, with who is ahead</small></span><input id="taken" type="checkbox"></label>
+    <label class="line"><span>List of moves</span><input id="list" type="checkbox"></label>
+    <h3>Seats and sound</h3>
     <label class="line"><span>Face to face<small>Turns the top player's pieces around, for a tablet lying between you</small></span><input id="facing" type="checkbox"></label>
     <label class="line"><span>Black at the bottom</span><input id="flipped" type="checkbox"></label>
-    <label class="line"><span>Show possible moves</span><input id="hints" type="checkbox"></label>
     <label class="line"><span>Sound</span><input id="sound" type="checkbox"></label>
+    <h3>This game</h3>
     <button class="wide" id="copy">Copy the game (PGN)</button>
     <p class="hint" id="copy-note">Paste it into a chess site or program to look at the game again.</p>
   </div>
