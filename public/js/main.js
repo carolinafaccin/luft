@@ -3,6 +3,7 @@ import * as G from './game.js';
 import { inCheck, other } from './rules.js';
 import { createBoard } from './board.js';
 import { setUpLessons } from './learn.js';
+import { keepUpdated } from './updates.js';
 import { NAMES, drawPiece } from './pieces.js';
 import { allowSound, keepAwake, signal } from './feedback.js';
 
@@ -148,4 +149,4 @@ document.addEventListener('visibilitychange', keepAwake);
 board.lay();
 draw();
 keepAwake();
-navigator.serviceWorker?.register('/sw.js').catch(() => {});
+keepUpdated(() => $('game').hidden);
