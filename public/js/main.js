@@ -111,15 +111,13 @@ function draw() {
   $('new').disabled = !game.moves.length && !game.ended;
   askNew(false);
 }
-// After every change to the game: store it, redraw, and keep the screen on while it lasts
+// After every change to the game: store it and redraw
 function changed() {
   picked = null;
   targets = [];
   store('game', G.pack(game));
   draw();
-  awake();
 }
-const awake = () => keepAwake(!document.hidden && game.moves.length > 0 && !G.status(game).over);
 
 function announce() {
   const now = G.status(game), color = other(G.position(game).turn), check = inCheck(G.position(game));
@@ -213,7 +211,7 @@ $('board').addEventListener('keydown', (e) => {
   if (Math.abs(by) === 1 && Math.floor((at + by) / 8) !== Math.floor(at / 8)) return;
   all[at + by]?.focus();
 });
-for (const type of ['pointerup', 'touchend', 'keydown']) document.addEventListener(type, () => { if (options.sound) allowSound(); });
+for (const type of ['pointerup', 'touchend', 'keydown']) document.addEventListener(type, () => { keepAwake(); if (options.sound) allowSound(); });
 
 // ---- buttons ----
 $('undo').addEventListener('click', () => { if (G.undo(game)) changed(); });
@@ -260,8 +258,8 @@ $('copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(G.toPgn(game, new Date())); $('copy-note').textContent = 'Copied.'; } catch { $('copy-note').textContent = 'This browser did not allow copying.'; }
 });
 
-document.addEventListener('visibilitychange', awake);
+document.addEventListener('visibilitychange', keepAwake);
 layBoard();
 draw();
-awake();
+keepAwake();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

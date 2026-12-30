@@ -1,6 +1,6 @@
 // Sound and keeping the screen on. Both are optional: a browser that lacks one, or refuses
 // it, still has a working board.
-let audio = null, lock = null, wanted = false;
+let audio = null, lock = null, asking = false;
 
 // Browsers only allow sound after a touch or a key.
 export function allowSound() {
@@ -28,13 +28,12 @@ const SOUND = {
 };
 export const signal = (name) => SOUND[name]();
 
-// The system drops the lock whenever the page is hidden, so this is called again on return.
-export async function keepAwake(on) {
-  wanted = on;
-  if (!on) { lock?.release().catch(() => {}); lock = null; return; }
-  if (lock && !lock.released) return;
-  try {
-    const got = await navigator.wakeLock.request('screen');
-    if (wanted) lock = got; else got.release().catch(() => {});
-  } catch { /* not supported, or refused to save battery */ }
+// Keeps the screen on for as long as the app is in view. The system drops the lock when the
+// page is hidden and may refuse it before the first touch, so this is called on opening, on
+// every return and on every touch.
+export async function keepAwake() {
+  if (document.hidden || asking || (lock && !lock.released)) return;
+  asking = true;
+  try { lock = await navigator.wakeLock.request('screen'); } catch { /* not supported, or refused to save battery */ }
+  asking = false;
 }
