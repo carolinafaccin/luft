@@ -117,10 +117,13 @@ export function setUpLessons({ load, store, sound }) {
     const { groups, note, all } = PARTS[part];
     $('lessons-note').textContent = note;
     for (const name of Object.keys(PARTS)) $(name).setAttribute('aria-pressed', name === part);
+    // The groups of the basics have very different lengths, so they flow down one column and then the other
+    $('lessons-list').classList.toggle('flow', part === 'basics');
     $('lessons-list').replaceChildren(...groups.map((group) => {
-      const section = document.createElement('section'), title = document.createElement('h3');
+      const section = document.createElement('section'), title = document.createElement('h3'), box = document.createElement('div');
       title.textContent = group.group;
-      section.append(title, ...group.lessons.map((l) => {
+      box.className = 'group';
+      box.append(...group.lessons.map((l) => {
         const b = document.createElement('button'), some = solved(l);
         b.className = 'lesson';
         b.textContent = l.title;
@@ -129,6 +132,7 @@ export function setUpLessons({ load, store, sound }) {
         b.addEventListener('click', () => start(l, all));
         return b;
       }));
+      section.append(title, box);
       return section;
     }));
     $('lessons-dialog').querySelector('.body').scrollTop = 0;

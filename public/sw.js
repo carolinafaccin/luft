@@ -2,14 +2,14 @@
 // below, stored in one go and served only from that store, so a page never mixes two releases.
 // `npm run stamp` writes the list, and a test fails if it is out of date.
 const FILES = {
-  '/': '92536c0264458472',
+  '/': '1ec68cbe762bfcd3',
   '/icon-180.png': 'c81cb40f00cdcaa1',
   '/icon-192.png': '4e1036d91e19352b',
   '/icon-512.png': '2dcd466a20008130',
   '/js/board.js': 'ce3cb6d07cb355c7',
   '/js/feedback.js': '5fe7ee83e478f5d5',
   '/js/game.js': '1889c621137e3221',
-  '/js/learn.js': '107542ea8b30991b',
+  '/js/learn.js': '8c185088343e6e96',
   '/js/lesson.js': '1b3f6a4df0a54c71',
   '/js/lessons.js': 'f1822a0f942bf403',
   '/js/main.js': '9b1aeab7440ce0d5',
@@ -18,9 +18,9 @@ const FILES = {
   '/js/training.js': '935fe40215b3a801',
   '/js/updates.js': '1e8cf367b197328b',
   '/manifest.webmanifest': '4774b2670adcfa5d',
-  '/style.css': '4e6a732dfb0db140',
+  '/style.css': 'b2b2e53a3f4275d5',
 };
-const RELEASE = 'ecded40e27eb3943';
+const RELEASE = 'a11a4100a3f2e578';
 const CACHE = `luft-${RELEASE}`;
 
 const digest = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((n) => n.toString(16).padStart(2, '0')).join('').slice(0, 16);

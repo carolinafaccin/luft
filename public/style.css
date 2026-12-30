@@ -123,14 +123,22 @@ p.hint { color: var(--muted); padding-top: .7rem; font-size: .92rem; }
 small { display: block; color: var(--muted); font-size: .88rem; }
 input[type=checkbox] { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
 
-#lessons-dialog { max-width: 44rem; }
-#lessons-dialog p.hint { padding: 0 0 1rem; }
+/* Held by the top, so that the two parts don't move the tabs when they have different heights */
+#lessons-dialog { max-width: 46rem; margin-top: 5dvh; }
+#lessons-title { font-size: 1.45rem; font-weight: 650; letter-spacing: -.02em; }
+#lessons-dialog p.hint { padding: 0 0 1.2rem; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; margin-bottom: .9rem; padding: .3rem; border-radius: 1.6rem; background: var(--key); }
 .tabs button { min-height: 2.6rem; border-radius: 1.3rem; color: var(--muted); }
 .tabs button[aria-pressed=true] { background: var(--live); color: var(--live-ink); font-weight: 600; }
-#lessons-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem 1.5rem; }
-#lessons-list h3 { margin: 0; }
-.lesson { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3rem; border-bottom: 1px solid var(--line); text-align: left; }
+#lessons-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.6rem 1.2rem; }
+#lessons-list.flow { display: block; columns: 17rem 2; column-gap: 1.2rem; }
+#lessons-list.flow section { break-inside: avoid; }
+#lessons-list.flow section + section { margin-top: 1.6rem; }
+#lessons-list h3 { margin: 0 0 .5rem; font-size: 1.2rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
+.group { border-radius: .9rem; background: var(--panel); overflow: hidden; }
+.lesson { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3rem; padding: 0 1rem; text-align: left; }
+.lesson + .lesson { border-top: 1px solid var(--line); }
+.lesson:active { background: var(--line); }
 .lesson small { font-variant-numeric: tabular-nums; }
 .lesson svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
