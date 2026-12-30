@@ -11,7 +11,8 @@ Lay the tablet between the two players, White at the bottom. Tap a piece and the
 - Only legal moves are accepted, including castling, en passant and the choice of piece when a pawn is promoted.
 - Checkmate, stalemate, positions that nobody can win, the fifth repetition and the 75-move rule end the game. After a third repetition or 50 moves without progress, the players may take the draw.
 - *Undo* takes back moves one by one. *End game* is for resigning or agreeing a draw.
-- *Options* turns all the pieces the same way, for players sitting side by side, puts Black at the bottom, and hides the possible moves. It also copies the game as PGN, to open in a chess site or program.
+- *Settings* turns each of these on or off: hints of where a piece can go, the marks for the last move and for check, undo, the coordinates, the taken pieces, the list of moves and the sound. It also turns all the pieces the same way, for players sitting side by side, and puts Black at the bottom. The choices are remembered.
+- *Settings* also copies the game as PGN, to open in a chess site or program.
 - The screen stays on for as long as the app is open, and the game is still there after closing it.
 
 There is no clock on the board. [Zeitnot](https://github.com/carolinafaccin/zeitnot), a chess clock for the phone, goes beside it.

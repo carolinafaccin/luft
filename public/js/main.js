@@ -14,7 +14,9 @@ function load(key) {
 function store(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode or full: the game still goes on */ }
 }
-const options = { facing: true, flipped: false, hints: true, sound: true, ...load('options') };
+// What the settings page turns on and off. Everything here is a switch with the same id.
+const DEFAULTS = { hints: true, last: true, check: true, undoing: true, coordinates: true, taken: true, list: true, facing: true, flipped: false, sound: true };
+const options = { ...DEFAULTS, ...load('options') };
 let game = G.unpack(load('game')) ?? G.newGame();
 let picked = null; // the square of the piece in hand
 let targets = []; // the moves it can make
@@ -44,7 +46,7 @@ function layBoard() {
   $('board').replaceChildren(...order.map((s) => squares[s]));
 }
 function drawBoard(over) {
-  const pos = G.position(game), last = game.moves.at(-1), checked = inCheck(pos) ? kingSquare(pos, pos.turn) : -1;
+  const pos = G.position(game), last = options.last ? game.moves.at(-1) : null, checked = options.check && inCheck(pos) ? kingSquare(pos, pos.turn) : -1;
   squares.forEach((b, s) => {
     const p = pos.board[s], move = targets.find((m) => m.to === s), hint = move && options.hints;
     b.querySelector('.piece')?.remove();
@@ -69,7 +71,7 @@ function stateText(color, now) {
   const { turn } = G.position(game);
   if (now.over) return now.winner === null ? `Draw: ${now.reason}` : `${now.winner === color ? 'Won' : 'Lost'} by ${now.reason}`;
   if (color !== turn) return '';
-  return inCheck(G.position(game)) ? 'Check' : now.claim ? `Your move. Draw possible: ${now.claim}` : 'Your move';
+  return options.check && inCheck(G.position(game)) ? 'Check' : now.claim ? `Your move. Draw possible: ${now.claim}` : 'Your move';
 }
 function drawPlayers(now) {
   const { taken, lead } = G.material(game), { turn } = G.position(game);
@@ -79,7 +81,8 @@ function drawPlayers(now) {
     panel.classList.toggle('won', now.over && color === now.winner);
     panel.querySelector('h2').textContent = COLORS[color];
     state.textContent = stateText(color, now);
-    state.classList.toggle('alert', !now.over && color === turn && inCheck(G.position(game)));
+    state.classList.toggle('alert', !now.over && color === turn && options.check && inCheck(G.position(game)));
+    row.hidden = !options.taken;
     row.replaceChildren(...taken[color].map((p, i, all) => {
       const svg = drawPiece(p);
       svg.classList.toggle('next', i > 0 && all[i - 1] !== p);
@@ -103,6 +106,9 @@ function drawMoves() {
 function draw() {
   const now = G.status(game);
   document.body.classList.toggle('facing', options.facing);
+  $('board').classList.toggle('bare', !options.coordinates);
+  $('moves').hidden = !options.list;
+  $('undo').hidden = $('undo-note').hidden = !options.undoing;
   drawBoard(now.over);
   drawPlayers(now);
   drawMoves();
@@ -120,7 +126,7 @@ function changed() {
 }
 
 function announce() {
-  const now = G.status(game), color = other(G.position(game).turn), check = inCheck(G.position(game));
+  const now = G.status(game), color = other(G.position(game).turn), check = options.check && inCheck(G.position(game));
   $('live').textContent = `${COLORS[color]}: ${game.san.at(-1)}. ${now.over ? (now.winner ? `${COLORS[now.winner]} wins by ${now.reason}` : `Draw: ${now.reason}`) : ''}`;
   if (options.sound) signal(now.over ? 'end' : check ? 'check' : game.moves.at(-1).captured ? 'capture' : 'move');
 }
@@ -249,8 +255,8 @@ $('draw').addEventListener('click', () => finish(G.draw(game)));
 for (const color of ['w', 'b']) $(`resign-${color}`).addEventListener('click', () => finish(G.resign(game, color)));
 
 const COPY_NOTE = $('copy-note').textContent;
-$('options').addEventListener('click', () => { $('copy-note').textContent = COPY_NOTE; $('copy').disabled = !game.moves.length; $('options-dialog').showModal(); });
-for (const name of ['facing', 'flipped', 'hints', 'sound']) {
+$('settings').addEventListener('click', () => { $('copy-note').textContent = COPY_NOTE; $('copy').disabled = !game.moves.length; $('settings-dialog').showModal(); $('settings-dialog').querySelector('.body').scrollTop = 0; });
+for (const name of Object.keys(DEFAULTS)) {
   $(name).checked = options[name];
   $(name).addEventListener('change', () => { options[name] = $(name).checked; store('options', options); layBoard(); draw(); });
 }
