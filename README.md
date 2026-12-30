@@ -40,6 +40,7 @@ It needs Node 22 or later to run the tests and [Wrangler](https://developers.clo
 ```
 npm test         # rules of chess, the game and file checks
 npm run dev      # http://localhost:8791
+npm run stamp    # after changing anything in public/: updates the list in sw.js
 npm run deploy   # publishes public/ to Cloudflare Workers
 ```
 
@@ -60,7 +61,9 @@ The tests also play every step of the lessons through the same rules: the hints 
 | `public/js/lessons.js` | The lessons: positions, goals and texts |
 | `public/js/lesson.js` | Whether a move serves the goal of a lesson |
 | `public/js/learn.js` | The screen of the lessons |
-| `public/sw.js` | Offline support; a test checks that it lists every file |
+| `public/sw.js` | Offline support and updates: stores a release whole, or not at all |
+| `public/js/updates.js` | When to move to a new version |
+| `scripts/stamp.mjs` | Lists the published files in `sw.js` |
 | `scripts/icons.mjs` | Draws the icons |
 
 ## Limits
