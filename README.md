@@ -2,17 +2,19 @@
 
 A chessboard for two players sharing a tablet. It runs in the browser, installs on the home screen and works offline. *Luft* is the chess word, borrowed from German for *air*, for a square left free so that the king can breathe.
 
-![A game in progress: the board on the left, the two players and the list of moves on the right](docs/img/board.png)
+![A game in progress: the board on the left, and the two players with the pieces they took on the right](docs/img/board.png)
 
 ## How to use it
 
-Lay the tablet between the two players, White at the bottom. Tap a piece and then a square, or drag it there. The panel of the player to move lights up, and the top player's pieces and panel are turned around to face them.
+It works like a physical board: it knows no rules and never refuses a move. Any piece can go to any square, in any order, and the players decide what is allowed. Lay the tablet between the two players, White at the bottom; the pieces of the player at the top are turned around to face them.
 
-- Only legal moves are accepted, including castling, en passant and the choice of piece when a pawn is promoted.
-- Checkmate, stalemate, positions that nobody can win, the fifth repetition and the 75-move rule end the game. After a third repetition or 50 moves without progress, the players may take the draw.
-- *Undo* takes back moves one by one. *End game* is for resigning or agreeing a draw.
-- *Options* turns all the pieces the same way, for players sitting side by side, puts Black at the bottom, and hides the possible moves. It also copies the game as PGN, to open in a chess site or program.
-- The screen stays on for as long as the app is open, and the game is still there after closing it.
+- **Move:** tap a piece and then a square, or drag it there. A piece it lands on comes off the board, beside the player who took it. To land on a piece of the same colour, drag.
+- **Castle:** move the king, then the rook.
+- **Take off and put back:** drag a piece to a player's panel, or tap both. Tap or drag it from there to bring it back.
+- **Promote:** when a pawn reaches the last rank, choose a piece for it, or tap outside to leave the pawn. *+ Piece* adds any other spare piece.
+- **Undo** takes back the last steps one by one, and *New game* sets the board up again.
+- *Options* turns all the pieces the same way, for players sitting side by side, puts Black at the bottom, and switches the sound off.
+- The screen stays on for as long as the app is open, and the board is as you left it after closing it.
 
 There is no clock on the board. [Zeitnot](https://github.com/carolinafaccin/zeitnot), a chess clock for the phone, goes beside it.
 
@@ -29,19 +31,16 @@ Everything stays on the device. There are no accounts, cookies, analytics or req
 It needs Node 22 or later to run the tests and [Wrangler](https://developers.cloudflare.com/workers/wrangler/) to serve the site. There are no dependencies and no build step.
 
 ```
-npm test         # rules of chess, the game and file checks
+npm test         # the board and file checks
 npm run dev      # http://localhost:8791
 npm run deploy   # publishes public/ to Cloudflare Workers
 ```
-
-The move generator is checked with *perft*: it counts every line of play to a given depth from five positions, and the totals must match the [published reference values](https://www.chessprogramming.org/Perft_Results).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `public/js/rules.js` | The rules of chess: legal moves, check, notation |
-| `public/js/game.js` | One game: how it ends, undo, storing and PGN |
+| `public/js/board.js` | The board and the pieces beside it, with no screen |
 | `public/js/pieces.js` | The drawings of the pieces |
 | `public/js/feedback.js` | Sound and keeping the screen on |
 | `public/js/main.js` | The screen |
@@ -51,6 +50,7 @@ The move generator is checked with *perft*: it counts every line of play to a gi
 ## Limits
 
 - Both players use the same device: there is no online play and no computer opponent.
+- It does not know whose turn it is, or when there is a check or a mate.
 - One game is kept at a time.
 
 ## License
