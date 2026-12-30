@@ -2,24 +2,25 @@
 // below, stored in one go and served only from that store, so a page never mixes two releases.
 // `npm run stamp` writes the list, and a test fails if it is out of date.
 const FILES = {
-  '/': '24f22d8b31406fab',
+  '/': '92536c0264458472',
   '/icon-180.png': 'c81cb40f00cdcaa1',
   '/icon-192.png': '4e1036d91e19352b',
   '/icon-512.png': '2dcd466a20008130',
   '/js/board.js': 'ce3cb6d07cb355c7',
   '/js/feedback.js': '5fe7ee83e478f5d5',
   '/js/game.js': '1889c621137e3221',
-  '/js/learn.js': 'fa6b0ad531f7e33a',
-  '/js/lesson.js': 'd9848595a75f8df5',
+  '/js/learn.js': '107542ea8b30991b',
+  '/js/lesson.js': '1b3f6a4df0a54c71',
   '/js/lessons.js': 'f1822a0f942bf403',
   '/js/main.js': '9b1aeab7440ce0d5',
   '/js/pieces.js': 'eb4d63524381555b',
   '/js/rules.js': '550a37950b985375',
+  '/js/training.js': '935fe40215b3a801',
   '/js/updates.js': '1e8cf367b197328b',
   '/manifest.webmanifest': '4774b2670adcfa5d',
-  '/style.css': 'f2bdd6ca41ca281f',
+  '/style.css': '4e6a732dfb0db140',
 };
-const RELEASE = 'bf415202aa602db9';
+const RELEASE = 'ecded40e27eb3943';
 const CACHE = `luft-${RELEASE}`;
 
 const digest = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((n) => n.toString(16).padStart(2, '0')).join('').slice(0, 16);

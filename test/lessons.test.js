@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../public/js/rules.js';
 import { LESSONS } from '../public/js/lessons.js';
+import { TRAINING } from '../public/js/training.js';
 import { attempt, begin, codeOf, hint, mates } from '../public/js/lesson.js';
 
-const lessons = LESSONS.flatMap((g) => g.lessons);
-const steps = lessons.flatMap((l) => l.steps.map((step, i) => ({ step, id: l.id, name: `${l.id} ${i + 1}` })));
+const lessons = LESSONS.flatMap((g) => g.lessons), training = TRAINING.flatMap((g) => g.lessons);
+const steps = [...lessons, ...training].flatMap((l) => l.steps.map((step, i) => ({ step, id: l.id, name: `${l.id} ${i + 1}` })));
 const GOALS = ['take', 'reach', 'play', 'check', 'any', 'mate'];
 
 test('every lesson has its own id, and every step one goal and its texts', () => {
-  assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
+  assert.equal(new Set([...lessons, ...training].map((l) => l.id)).size, lessons.length + training.length);
+  assert.equal(new Set(training.flatMap((l) => l.steps.map((s) => s.fen))).size, training.flatMap((l) => l.steps).length);
   for (const { step, name } of steps) {
     assert.equal(GOALS.filter((g) => step[g]).length, 1, name);
-    assert.ok(step.say && step.done, name);
+    assert.ok(step.say && (step.done || step.no), name);
   }
 });
 test('every position could be on a board', () => {
@@ -85,6 +87,20 @@ test('in lessons about winning or keeping pieces, the moves asked for are the be
     const all = scores(R.fromFen(step.fen), 3), asked = step.play.split(' ')[0].split('|');
     const worst = Math.min(...asked.map((c) => all.get(c))), other = Math.max(...[...all].filter(([c]) => !asked.includes(c)).map(([, v]) => v));
     assert.ok(worst > other, `${name}: asked ${worst}, another move ${other} ${JSON.stringify([...all])}`);
+  }
+});
+test('training does what each theme promises', () => {
+  const played = (step) => step.play.split(' ').reduce(([pos, moves], code) => { const m = R.legalMoves(pos).find((l) => codeOf(l) === code); return [R.play(pos, m), [...moves, m]]; }, [R.fromFen(step.fen), []]);
+  for (const { id, steps: list } of training) {
+    list.forEach((step, i) => {
+      const name = `${id} ${i + 1}`;
+      if (step.mate) return; // checked above
+      const [end, moves] = played(step), mine = moves.filter((_, k) => k % 2 === 0), gain = -points(end) - points(R.fromFen(step.fen));
+      if (id === 'mate-3') { assert.ok(R.inCheck(end) && !R.legalMoves(end).length, name); assert.equal(mine.length, 3, name); }
+      if (['t-forks', 't-pins', 't-discovered', 't-mixed'].includes(id) && moves.length < 7) assert.ok(gain >= 2, `${name}: ${gain}`);
+      if (id === 't-special') assert.ok(mine.some((m) => m.ep || m.castle), name);
+      if (id === 't-promotion') assert.ok(mine.some((m) => m.promotion === 'q'), name);
+    });
   }
 });
 test('getting out of check: one way at a time', () => {
