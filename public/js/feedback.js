@@ -23,6 +23,8 @@ function tone(frequency, seconds, delay = 0) {
 const SOUND = {
   move: () => tone(300, 0.06),
   capture: () => { tone(300, 0.06); tone(200, 0.09, 0.05); },
+  check: () => { tone(520, 0.09); tone(660, 0.12, 0.09); },
+  end: () => { tone(440, 0.2); tone(330, 0.5, 0.2); },
 };
 export const signal = (name) => SOUND[name]();
 

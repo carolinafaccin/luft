@@ -1,209 +1,212 @@
 // The screen: draws the board, listens to the players and keeps everything on the device.
-import * as B from './board.js';
+import * as G from './game.js';
+import { colorOf, fileOf, rankOf, inCheck, kingSquare, legalMoves, nameOf, other } from './rules.js';
 import { NAMES, drawPiece } from './pieces.js';
 import { allowSound, keepAwake, signal } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = { w: 'White', b: 'Black' };
-const LONGEST = 600; // positions kept for undo
 
 // ---- storage ----
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 function store(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode or full: the board still works */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode or full: the game still goes on */ }
 }
-const options = { facing: true, flipped: false, sound: true, ...load('options') };
-let history = B.restore(load('board')) ?? [B.START];
-const now = () => history.at(-1);
-// The piece picked up: { piece, from }, where `from` is a square, 'off' (beside the board) or 'spare'
-let hand = null;
-const onBoard = () => typeof hand?.from === 'number';
+const options = { facing: true, flipped: false, hints: true, sound: true, ...load('options') };
+let game = G.unpack(load('game')) ?? G.newGame();
+let picked = null; // the square of the piece in hand
+let targets = []; // the moves it can make
 
-// ---- drawing ----
+// ---- the board ----
 const squares = Array.from({ length: 64 }, (_, s) => {
   const b = document.createElement('button');
-  b.className = `square${(B.fileOf(s) + B.rankOf(s)) % 2 ? '' : ' odd'}`;
+  b.className = `square${(fileOf(s) + rankOf(s)) % 2 ? '' : ' odd'}`;
   b.dataset.square = s;
   return b;
 });
 const bottom = () => (options.flipped ? 'b' : 'w');
 // Pieces of the player at the top are turned to face them
 const turned = (color) => options.facing && color !== bottom();
-const pieceName = (p) => `${COLORS[B.colorOf(p)].toLowerCase()} ${NAMES[p.toLowerCase()]}`;
+const pieceName = (p) => `${COLORS[colorOf(p)].toLowerCase()} ${NAMES[p.toLowerCase()]}`;
 
 // Puts the squares in reading order, so that the keyboard follows what is on the screen
 function layBoard() {
-  const order = [...squares.keys()].sort((a, b) => B.rankOf(b) - B.rankOf(a) || B.fileOf(a) - B.fileOf(b));
+  const order = [...squares.keys()].sort((a, b) => rankOf(b) - rankOf(a) || fileOf(a) - fileOf(b));
   if (options.flipped) order.reverse();
   order.forEach((s, i) => {
     squares[s].querySelectorAll('.label').forEach((l) => l.remove());
     const label = (kind, text) => { const l = document.createElement('span'); l.className = `label ${kind}`; l.textContent = text; squares[s].prepend(l); };
-    if (i % 8 === 0) label('rank', B.rankOf(s) + 1);
-    if (i >= 56) label('file', B.nameOf(s)[0]);
+    if (i % 8 === 0) label('rank', rankOf(s) + 1);
+    if (i >= 56) label('file', nameOf(s)[0]);
   });
   $('board').replaceChildren(...order.map((s) => squares[s]));
 }
-function drawBoard() {
-  const { board } = now(), last = history.length > 1 ? B.changes(history.at(-2), now()) : [];
+function drawBoard(over) {
+  const pos = G.position(game), last = game.moves.at(-1), checked = inCheck(pos) ? kingSquare(pos, pos.turn) : -1;
   squares.forEach((b, s) => {
-    const p = board[s];
+    const p = pos.board[s], move = targets.find((m) => m.to === s), hint = move && options.hints;
     b.querySelector('.piece')?.remove();
-    if (p !== '.') {
+    if (p) {
       const svg = drawPiece(p);
-      svg.classList.toggle('turned', turned(B.colorOf(p)));
+      svg.classList.toggle('turned', turned(colorOf(p)));
       b.append(svg);
     }
-    b.classList.toggle('last', last.includes(s));
-    b.classList.toggle('picked', s === hand?.from);
-    b.setAttribute('aria-label', `${B.nameOf(s)}${p === '.' ? '' : `, ${pieceName(p)}`}`);
-    b.setAttribute('aria-pressed', s === hand?.from);
+    b.classList.toggle('last', s === last?.from || s === last?.to);
+    b.classList.toggle('check', s === checked);
+    b.classList.toggle('picked', s === picked);
+    b.classList.toggle('hint', Boolean(hint));
+    b.classList.toggle('full', Boolean(hint && move.captured));
+    b.setAttribute('aria-label', `${nameOf(s)}${p ? `, ${pieceName(p)}` : ''}${hint ? ', possible move' : ''}`);
+    b.setAttribute('aria-pressed', s === picked);
+    b.setAttribute('aria-disabled', over);
   });
 }
-// Each player keeps the pieces taken from the other one, equal pieces in one pile
-function drawPlayers() {
-  for (const [id, color] of [['player-bottom', bottom()], ['player-top', B.other(bottom())]]) {
-    const panel = $(id), types = [...'qrbnpk'].map((t) => (color === 'w' ? t : t.toUpperCase()));
-    panel.classList.toggle('target', onBoard());
+
+// ---- the players and the moves ----
+function stateText(color, now) {
+  const { turn } = G.position(game);
+  if (now.over) return now.winner === null ? `Draw: ${now.reason}` : `${now.winner === color ? 'Won' : 'Lost'} by ${now.reason}`;
+  if (color !== turn) return '';
+  return inCheck(G.position(game)) ? 'Check' : now.claim ? `Your move. Draw possible: ${now.claim}` : 'Your move';
+}
+function drawPlayers(now) {
+  const { taken, lead } = G.material(game), { turn } = G.position(game);
+  for (const [id, color] of [['player-bottom', bottom()], ['player-top', other(bottom())]]) {
+    const panel = $(id), state = panel.querySelector('.state'), row = panel.querySelector('.taken');
+    panel.classList.toggle('turn', !now.over && color === turn);
+    panel.classList.toggle('won', now.over && color === now.winner);
     panel.querySelector('h2').textContent = COLORS[color];
-    panel.querySelector('.state').textContent = onBoard() ? 'Tap here to take it off' : hand ? 'Tap a square to place it' : '';
-    panel.querySelector('.add').dataset.color = color;
-    panel.querySelector('.add').setAttribute('aria-label', `Add a ${COLORS[color].toLowerCase()} piece`);
-    panel.querySelector('.taken').replaceChildren(...types.flatMap((p) => {
-      const count = now().off.split(p).length - 1;
-      if (!count) return [];
-      const b = document.createElement('button');
-      b.className = 'pile';
-      b.dataset.piece = p;
-      b.setAttribute('aria-label', `${pieceName(p)}, ${count} off the board`);
-      b.setAttribute('aria-pressed', hand?.from === 'off' && hand.piece === p);
-      b.append(drawPiece(p));
-      if (count > 1) { const n = document.createElement('span'); n.textContent = count; b.append(n); }
-      return [b];
+    state.textContent = stateText(color, now);
+    state.classList.toggle('alert', !now.over && color === turn && inCheck(G.position(game)));
+    row.replaceChildren(...taken[color].map((p, i, all) => {
+      const svg = drawPiece(p);
+      svg.classList.toggle('next', i > 0 && all[i - 1] !== p);
+      return svg;
     }));
+    row.setAttribute('aria-label', taken[color].length ? `Taken: ${taken[color].map((p) => NAMES[p.toLowerCase()]).join(', ')}` : '');
+    if (lead[color]) { const b = document.createElement('b'); b.textContent = `+${lead[color]}`; row.append(b); }
   }
 }
+function drawMoves() {
+  const rows = [];
+  for (let i = 0; i < game.san.length; i += 2) {
+    const row = document.createElement('li'), last = document.createElement('b'), pair = game.san.slice(i, i + 2);
+    row.textContent = `${i / 2 + 1}. `;
+    if (i + 2 >= game.san.length) { last.textContent = pair.pop(); row.append(pair.length ? `${pair[0]} ` : '', last); } else row.append(pair.join(' '));
+    rows.push(row);
+  }
+  $('moves').replaceChildren(...rows);
+  $('moves').scrollTo($('moves').scrollWidth, $('moves').scrollHeight);
+}
 function draw() {
+  const now = G.status(game);
   document.body.classList.toggle('facing', options.facing);
-  drawBoard();
-  drawPlayers();
-  $('undo').disabled = $('new').disabled = history.length < 2;
+  drawBoard(now.over);
+  drawPlayers(now);
+  drawMoves();
+  $('undo').disabled = !game.moves.length && !game.ended;
+  $('end').disabled = now.over || !game.moves.length;
+  $('new').disabled = !game.moves.length && !game.ended;
   askNew(false);
 }
-function pick(next) { hand = next; drawBoard(); drawPlayers(); }
+// After every change to the game: store it and redraw
+function changed() {
+  picked = null;
+  targets = [];
+  store('game', G.pack(game));
+  draw();
+}
+
+function announce() {
+  const now = G.status(game), color = other(G.position(game).turn), check = inCheck(G.position(game));
+  $('live').textContent = `${COLORS[color]}: ${game.san.at(-1)}. ${now.over ? (now.winner ? `${COLORS[now.winner]} wins by ${now.reason}` : `Draw: ${now.reason}`) : ''}`;
+  if (options.sound) signal(now.over ? 'end' : check ? 'check' : game.moves.at(-1).captured ? 'capture' : 'move');
+}
 
 // ---- moving ----
-function save() { hand = null; store('board', history); draw(); }
-function step(position, said) {
-  const lost = position.off.length > now().off.length;
-  history = [...history, position].slice(-LONGEST);
-  save();
-  $('live').textContent = said;
-  if (options.sound) signal(lost ? 'capture' : 'move');
+function pick(s) {
+  picked = s;
+  targets = s === null ? [] : legalMoves(G.position(game), s);
+  drawBoard(false);
 }
-async function placeOn(to) {
-  const { piece, from } = hand;
-  if (from === to) { pick(null); return; }
-  const next = onBoard() ? B.move(now(), from, to) : from === 'off' ? B.putBack(now(), piece, to) : B.add(now(), piece, to);
-  step(next, `${pieceName(piece)} to ${B.nameOf(to)}`);
-  if (typeof from !== 'number' || !B.atLastRank(piece, to)) return;
-  // The pawn is already there, so closing the choice just leaves it as it is
-  const choice = await choosePiece(B.colorOf(piece), 'qrbnp', 'Swap the pawn for');
-  if (!choice || choice === piece || now() !== next) return;
-  history[history.length - 1] = B.swap(next, to, choice);
-  save();
+const mine = (s) => !G.status(game).over && colorOf(G.position(game).board[s]) === G.position(game).turn;
+async function tryMove(to) {
+  const from = picked, fits = targets.filter((m) => m.to === to);
+  if (!fits.length) return false;
+  const promotion = fits.length > 1 ? await choosePromotion() : null;
+  if (fits.length > 1 && !promotion) { pick(null); return true; }
+  if (G.make(game, { from, to, promotion })) { changed(); announce(); }
+  return true;
 }
-function removeFrom(s) { const p = now().board[s]; if (p !== '.') step(B.takeOff(now(), s), `${pieceName(p)} off the board`); }
-function choosePiece(color, types, title) {
-  const dialog = $('choice');
-  dialog.classList.toggle('turned', turned(color));
-  dialog.setAttribute('aria-label', title);
+function choosePromotion() {
+  const dialog = $('promotion'), { turn } = G.position(game);
+  dialog.classList.toggle('turned', turned(turn));
   dialog.returnValue = '';
-  $('choices').replaceChildren(...[...types].map((type) => {
-    const b = document.createElement('button'), piece = color === 'w' ? type.toUpperCase() : type;
-    b.append(drawPiece(piece));
+  $('choices').replaceChildren(...['q', 'r', 'b', 'n'].map((type) => {
+    const b = document.createElement('button');
+    b.append(drawPiece(turn === 'w' ? type.toUpperCase() : type));
     b.setAttribute('aria-label', NAMES[type]);
-    b.addEventListener('click', () => dialog.close(piece));
+    b.addEventListener('click', () => dialog.close(type));
     return b;
   }));
   dialog.showModal();
   return new Promise((done) => dialog.addEventListener('close', () => done(dialog.returnValue || null), { once: true }));
 }
 
-// ---- input ----
-// Tap a piece and then a square, or drag it. Nothing moves until the finger lifts, so a
-// piece picked up earlier never takes the one that somebody starts to drag.
-const placeAt = (x, y) => {
-  const e = document.elementFromPoint(x, y), square = e?.closest('.square'), pile = e?.closest('.pile');
-  return { square: square ? Number(square.dataset.square) : null, pile: pile?.dataset.piece ?? null, panel: Boolean(e?.closest('.player')), button: Boolean(e?.closest('.add')) };
-};
-const pieceAt = ({ square, pile }) => {
-  if (square !== null && now().board[square] !== '.') return { piece: now().board[square], from: square };
-  return pile ? { piece: pile, from: 'off' } : null;
-};
-function tap(place) {
-  const there = pieceAt(place);
-  if (place.square !== null) {
-    // Another piece of the same colour is a change of mind; to land on it, drag
-    const changed = hand && there && there.from !== hand.from && B.colorOf(there.piece) === B.colorOf(hand.piece);
-    if (hand && !changed) placeOn(place.square); else pick(there);
-  } else if (place.panel && !place.button) {
-    if (onBoard()) removeFrom(hand.from);
-    else pick(there && !(hand?.from === 'off' && hand.piece === there.piece) ? there : null);
-  }
+// Tap a piece and then a square, or drag the piece there. The pointer decides everything;
+// a click without one comes from the keyboard.
+let drag = null; // { id, from, wasPicked, x, y, ghost }
+const squareAt = (x, y) => { const b = document.elementFromPoint(x, y)?.closest('.square'); return b ? Number(b.dataset.square) : null; };
+function choose(s) {
+  if (picked !== null && targets.some((m) => m.to === s)) tryMove(s);
+  else pick(mine(s) && s !== picked ? s : null);
 }
-let touch = null; // { id, x, y, place, held, ghost }
-const main = document.querySelector('main');
-main.addEventListener('pointerdown', (e) => {
-  const place = placeAt(e.clientX, e.clientY);
-  if (e.button !== 0 || touch || place.button || (place.square === null && !place.panel)) return;
-  touch = { id: e.pointerId, x: e.clientX, y: e.clientY, place, held: pieceAt(place), ghost: null };
-  main.setPointerCapture(e.pointerId);
+$('board').addEventListener('pointerdown', (e) => {
+  const s = squareAt(e.clientX, e.clientY);
+  if (s === null || e.button !== 0 || drag) return;
+  if (!mine(s)) { choose(s); return; }
+  drag = { id: e.pointerId, from: s, wasPicked: s === picked, x: e.clientX, y: e.clientY, ghost: null };
+  $('board').setPointerCapture(e.pointerId);
+  if (s !== picked) pick(s);
 });
-main.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== touch?.id || !touch.held) return;
-  if (!touch.ghost) {
-    if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 8) return;
-    pick(touch.held);
-    touch.ghost = drawPiece(touch.held.piece);
-    touch.ghost.id = 'ghost';
-    touch.ghost.classList.toggle('turned', turned(B.colorOf(touch.held.piece)));
-    touch.size = squares[0].clientWidth * 1.35;
-    Object.assign(touch.ghost.style, { width: `${touch.size}px`, height: `${touch.size}px` });
-    document.body.append(touch.ghost);
-    if (onBoard()) squares[hand.from].querySelector('.piece').classList.add('dragged');
+$('board').addEventListener('pointermove', (e) => {
+  if (e.pointerId !== drag?.id) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    const size = squares[0].clientWidth * 1.35;
+    drag.ghost = drawPiece(G.position(game).board[drag.from]);
+    drag.ghost.id = 'ghost';
+    drag.ghost.classList.toggle('turned', turned(G.position(game).turn));
+    Object.assign(drag.ghost.style, { width: `${size}px`, height: `${size}px` });
+    document.body.append(drag.ghost);
+    squares[drag.from].querySelector('.piece').classList.add('dragged');
   }
-  Object.assign(touch.ghost.style, { left: `${e.clientX - touch.size / 2}px`, top: `${e.clientY - touch.size / 2}px` });
-  const { square } = placeAt(e.clientX, e.clientY);
-  squares.forEach((b, s) => b.classList.toggle('over', s === square));
+  const half = drag.ghost.clientWidth / 2 || squares[0].clientWidth * 0.675;
+  Object.assign(drag.ghost.style, { left: `${e.clientX - half}px`, top: `${e.clientY - half}px` });
+  const over = squareAt(e.clientX, e.clientY);
+  squares.forEach((b, s) => b.classList.toggle('over', s === over && targets.some((m) => m.to === s)));
 });
-function lift(e, cancelled) {
-  if (e.pointerId !== touch?.id) return;
-  const { ghost, place, held } = touch, end = placeAt(e.clientX, e.clientY);
-  touch = null;
+function drop(e, cancelled) {
+  if (e.pointerId !== drag?.id) return;
+  const { from, wasPicked, ghost } = drag, to = cancelled ? null : squareAt(e.clientX, e.clientY);
+  drag = null;
+  ghost?.remove();
   squares.forEach((b) => b.classList.remove('over'));
-  if (!ghost) { if (!cancelled && end.square === place.square && end.panel === place.panel) tap(place); return; }
-  ghost.remove();
-  hand = held;
-  if (!cancelled && end.square !== null) placeOn(end.square);
-  else if (!cancelled && end.panel && onBoard()) removeFrom(hand.from);
-  else pick(null);
+  squares[from].querySelector('.piece')?.classList.remove('dragged');
+  if (ghost) { if (to !== null && to !== from) tryMove(to); } else if (wasPicked) pick(null);
 }
-main.addEventListener('pointerup', (e) => lift(e, false));
-main.addEventListener('pointercancel', (e) => lift(e, true));
-main.addEventListener('contextmenu', (e) => e.preventDefault());
-// A click without a pointer comes from the keyboard
-main.addEventListener('click', (e) => {
-  const square = e.target.closest('.square'), pile = e.target.closest('.pile');
-  if (e.detail === 0 && (square || pile)) tap({ square: square ? Number(square.dataset.square) : null, pile: pile?.dataset.piece ?? null, panel: Boolean(pile), button: false });
+$('board').addEventListener('pointerup', (e) => drop(e, false));
+$('board').addEventListener('pointercancel', (e) => drop(e, true));
+$('board').addEventListener('contextmenu', (e) => e.preventDefault());
+$('board').addEventListener('click', (e) => {
+  const b = e.target.closest('.square');
+  if (b && e.detail === 0) choose(Number(b.dataset.square));
 });
 $('board').addEventListener('keydown', (e) => {
-  const all = [...$('board').children], at = all.indexOf(document.activeElement);
-  if (at < 0) return;
-  if (e.key === 'Delete' || e.key === 'Backspace') { removeFrom(Number(all[at].dataset.square)); return; }
-  const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key];
-  if (!by) return;
+  const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 }[e.key], all = [...$('board').children], at = all.indexOf(document.activeElement);
+  if (!by || at < 0) return;
   e.preventDefault();
   if (Math.abs(by) === 1 && Math.floor((at + by) / 8) !== Math.floor(at / 8)) return;
   all[at + by]?.focus();
@@ -211,15 +214,9 @@ $('board').addEventListener('keydown', (e) => {
 for (const type of ['pointerup', 'touchend', 'keydown']) document.addEventListener(type, () => { keepAwake(); if (options.sound) allowSound(); });
 
 // ---- buttons ----
-for (const b of document.querySelectorAll('.add')) {
-  b.addEventListener('click', async () => {
-    const piece = await choosePiece(b.dataset.color, 'qrbnpk', 'Add a piece');
-    pick(piece && { piece, from: 'spare' });
-  });
-}
-$('undo').addEventListener('click', () => { if (history.length > 1) { history = history.slice(0, -1); save(); } });
+$('undo').addEventListener('click', () => { if (G.undo(game)) changed(); });
 
-// A new game asks once more, because it puts every piece back.
+// A new game asks once more while there is a game to lose.
 let askTimer = 0;
 function askNew(on) {
   clearTimeout(askTimer);
@@ -228,20 +225,38 @@ function askNew(on) {
   if (on) askTimer = setTimeout(askNew, 3000, false);
 }
 $('new').addEventListener('click', () => {
-  if (!$('new').classList.contains('asking')) { askNew(true); return; }
-  history = [B.START];
-  save();
+  if (!G.status(game).over && !$('new').classList.contains('asking')) { askNew(true); return; }
+  game = G.newGame();
+  changed();
 });
 
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('.close')?.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 }
-$('options').addEventListener('click', () => $('options-dialog').showModal());
-for (const name of ['facing', 'flipped', 'sound']) {
+$('end').addEventListener('click', () => {
+  const { claim } = G.status(game);
+  $('draw').textContent = claim ? `Draw by ${claim}` : 'Agree a draw';
+  $('end-dialog').showModal();
+});
+function finish(done) {
+  $('end-dialog').close();
+  if (!done) return;
+  changed();
+  if (options.sound) signal('end');
+}
+$('draw').addEventListener('click', () => finish(G.draw(game)));
+for (const color of ['w', 'b']) $(`resign-${color}`).addEventListener('click', () => finish(G.resign(game, color)));
+
+const COPY_NOTE = $('copy-note').textContent;
+$('options').addEventListener('click', () => { $('copy-note').textContent = COPY_NOTE; $('copy').disabled = !game.moves.length; $('options-dialog').showModal(); });
+for (const name of ['facing', 'flipped', 'hints', 'sound']) {
   $(name).checked = options[name];
   $(name).addEventListener('change', () => { options[name] = $(name).checked; store('options', options); layBoard(); draw(); });
 }
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(G.toPgn(game, new Date())); $('copy-note').textContent = 'Copied.'; } catch { $('copy-note').textContent = 'This browser did not allow copying.'; }
+});
 
 document.addEventListener('visibilitychange', keepAwake);
 layBoard();

@@ -1,9 +1,9 @@
 // Offline support: every file is stored on install. When online, the network copy wins and
 // refreshes the store; when offline or slow, the stored copy answers.
-const CACHE = 'luft-2';
+const CACHE = 'luft-1';
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/icon-180.png', '/icon-192.png', '/icon-512.png',
-  '/js/main.js', '/js/board.js', '/js/pieces.js', '/js/feedback.js',
+  '/js/main.js', '/js/rules.js', '/js/game.js', '/js/pieces.js', '/js/feedback.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
