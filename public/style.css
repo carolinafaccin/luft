@@ -91,8 +91,7 @@ dialog::backdrop { background: #000A; }
 .body h3 { margin-top: 1.2rem; font-size: .95rem; font-weight: 600; color: var(--muted); }
 .body h3:first-child { margin-top: 0; }
 .wide { display: block; width: 100%; min-height: 3.2rem; margin-top: .6rem; border-radius: .7rem; background: var(--key); }
-.hint { color: var(--muted); }
-p.hint { padding-top: .7rem; font-size: .92rem; }
+p.hint { color: var(--muted); padding-top: .7rem; font-size: .92rem; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.4rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
 small { display: block; color: var(--muted); font-size: .88rem; }
 input[type=checkbox] { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
