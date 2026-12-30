@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Luft">
-<meta name="release" content="bf415202aa602db9">
+<meta name="release" content="ecded40e27eb3943">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
@@ -65,7 +65,8 @@
 <dialog id="lessons-dialog" class="sheet" aria-labelledby="lessons-title">
   <div class="head"><h2 id="lessons-title">Learn</h2><button class="close">Close</button></div>
   <div class="body">
-    <p class="hint">Short lessons, done by moving the pieces. Start anywhere, stop whenever you like. A game in progress stays as it was.</p>
+    <div class="tabs" role="group" aria-label="What to do"><button id="basics">Basics</button><button id="training">Training</button></div>
+    <p class="hint" id="lessons-note"></p>
     <div id="lessons-list"></div>
   </div>
 </dialog>

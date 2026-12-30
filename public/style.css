@@ -125,9 +125,13 @@ input[type=checkbox] { flex: none; width: 1.5rem; height: 1.5rem; accent-color: 
 
 #lessons-dialog { max-width: 44rem; }
 #lessons-dialog p.hint { padding: 0 0 1rem; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; margin-bottom: .9rem; padding: .3rem; border-radius: 1.6rem; background: var(--key); }
+.tabs button { min-height: 2.6rem; border-radius: 1.3rem; color: var(--muted); }
+.tabs button[aria-pressed=true] { background: var(--live); color: var(--live-ink); font-weight: 600; }
 #lessons-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.2rem 1.5rem; }
 #lessons-list h3 { margin: 0; }
 .lesson { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3rem; border-bottom: 1px solid var(--line); text-align: left; }
+.lesson small { font-variant-numeric: tabular-nums; }
 .lesson svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 #promotion { margin: auto; border-radius: 1.2rem; }
